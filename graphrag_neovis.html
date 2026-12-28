@@ -1,57 +1,536 @@
 <!doctype html>
 <html lang="id">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#F1F6F5">
 <title>MediGraph — Asisten GraphRAG Medis</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:wght@600&family=IBM+Plex+Sans:wght@400;600&display=swap">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='32' fill='%23158B53'/%3E%3Cpath d='M17 44l12-22M27 48l12-22M37 50l12-22' stroke='%239FE6B8' stroke-width='6' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
 <style>
-:root{--ink:#0d343c;--teal:#0f766e;--mist:#eef5f5;--line:#cbdedd;--red:#b83a32}
-*{box-sizing:border-box}body{margin:0;background:var(--mist);color:var(--ink);font:15px/1.55 'IBM Plex Sans',system-ui,sans-serif}
-header{background:var(--ink);color:#fff;padding:18px 24px 0}h1,h2{font-family:'Source Serif 4',Georgia,serif;margin:0}h1{font-size:28px}h2{font-size:18px;margin-bottom:8px}
-header svg{display:block;width:100%;height:34px}
-main{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:20px;max-width:1280px;margin:20px auto;padding:0 18px}
-section,details{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}summary{cursor:pointer;font-weight:600}
-label{display:block;margin:8px 0}input,select,textarea,button{font:inherit;color:inherit;padding:9px 11px;border:1px solid var(--line);border-radius:6px;background:#fff}
-input,textarea,select{width:100%}button{background:var(--teal);border-color:var(--teal);color:#fff;cursor:pointer}button:disabled{opacity:.45;cursor:default}
-.saran button{background:#fff;color:var(--teal);margin:0 6px 6px 0;font-size:13px}
-#chat{min-height:280px;max-height:52vh;overflow:auto}.msg{white-space:pre-wrap;overflow-wrap:anywhere;padding:11px 14px;border-radius:10px;margin:0 0 10px;background:var(--mist);border-left:4px solid var(--teal)}
-.me{background:var(--ink);color:#fff;border:0;margin-left:48px}.tolak{border-left-color:var(--red);background:#fbefee}
-.kirim{display:flex;gap:8px}#viz{height:460px}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;max-height:260px;overflow:auto}
-.legend span{margin-right:14px}.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}small{color:#52696d}
-@media(max-width:860px){main{grid-template-columns:1fr}}
+:root{
+  --bg:#F1F6F5; --ink:#080D09; --muted:#5E6E67; --line:#DCE9E3; --card:#FFFFFF; --soft:#F4F9F7;
+  --mint:#9FE6B8; --aqua:#AAE8D9; --teal:#3B898D; --green:#158B53; --forest:#0B1E16; --slate:#3C605A; --gray:#9CA29F; --warm:#F4DE99;
+  --warn:#7A5A12; --warn-bg:#FFF6E4;
+  --grad:linear-gradient(120deg,#B4EFC9 0%,#5FCF9B 24%,#1FB3A5 54%,#158B53 100%);
+  --font:'Inter',ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;
+  --display:'Inter Tight','Inter',ui-sans-serif,system-ui,sans-serif;
+  --mono:ui-monospace,'SF Mono',Consolas,'Cascadia Mono',monospace;
+}
+*{box-sizing:border-box}
+html{scroll-padding-top:84px}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 14px/1.55 var(--font);-webkit-font-smoothing:antialiased}
+::selection{background:var(--mint);color:var(--ink)}
+:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+a{color:inherit}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+sup{font-size:.6em;vertical-align:super;line-height:0}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+
+/* top announcement + header */
+.topbar{background:linear-gradient(90deg,#223821,#334630 55%,#455642);color:#EDF4EE;text-align:center;padding:9px 16px;font:500 12px/1.4 var(--font)}
+.topbar p{margin:0}
+.topbar b{font-weight:600;color:#fff}
+.topbar .spark{color:#D7F8DF;margin-right:2px}
+.sitehead{position:sticky;top:0;z-index:40;background:rgba(255,255,255,.92);backdrop-filter:blur(10px);border-bottom:1px solid #E3EEE9}
+.headin{max-width:1240px;margin:0 auto;height:68px;padding:0 24px;display:flex;align-items:center;gap:24px}
+.brand{display:inline-flex;align-items:center;gap:9px;text-decoration:none;font:600 20px/1 var(--display);letter-spacing:-.03em;color:var(--ink);flex:none}
+.mark{position:relative;display:inline-block;width:30px;height:30px;flex:none;border-radius:50%;overflow:hidden;background:linear-gradient(135deg,#5ED0C6 0%,#2F9A8F 45%,#158B53 100%)}
+.mark::before{content:'';position:absolute;top:-22%;left:18%;width:2.6px;height:144%;border-radius:3px;background:#F1F6F5;box-shadow:6px 0 0 #F1F6F5,12px 0 0 #F1F6F5,18px 0 0 #F1F6F5;transform:rotate(32deg)}
+.nav{display:flex;align-items:center;gap:26px;margin:0 auto}
+.nav a{position:relative;text-decoration:none;color:#3F4D47;font:500 13.5px/1 var(--font);padding:9px 0;white-space:nowrap;transition:color .15s}
+.nav a:hover{color:var(--ink)}
+.nav a.active{color:var(--ink);font-weight:600}
+.nav a.active::after{content:'';position:absolute;left:0;right:0;bottom:0;height:2px;border-radius:2px;background:var(--green)}
+.headcta{display:flex;align-items:center;gap:10px;flex:none}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:46px;padding:0 22px;border:1px solid transparent;border-radius:10px;font:550 14px/1 var(--font);text-decoration:none;white-space:nowrap;cursor:pointer;transition:filter .15s,transform .15s,border-color .15s,background .15s}
+.btn.sm{height:38px;padding:0 15px;font-size:13px;border-radius:9px}
+.btn.primary{background:var(--grad);color:#fff;box-shadow:0 12px 26px -14px rgba(21,139,83,.75)}
+.btn.primary:hover{filter:brightness(.96);transform:translateY(-1px)}
+.btn.ghost{background:#fff;border-color:#D4E1DC;color:var(--ink)}
+.btn.ghost:hover{border-color:#98BFB1;background:#FBFDFC}
+.btn.light{background:#F1F6F5;border-color:#F1F6F5;color:#0B1E16}
+.btn.light:hover{background:#fff}
+
+/* hero */
+.hero{position:relative;isolation:isolate;overflow:hidden;text-align:center;padding:64px 24px 30px;background:linear-gradient(180deg,#FFFFFF 0%,#F7FCFC 22%,#EEF8F5 62%,var(--bg) 100%)}
+.hero-streaks{position:absolute;inset:0;z-index:0;pointer-events:none;background:
+  linear-gradient(90deg,transparent 0%,rgba(170,232,217,.40) 9%,rgba(170,232,217,.05) 18%,transparent 25%,rgba(170,232,217,.32) 37%,rgba(170,232,217,.04) 46%,transparent 53%,rgba(159,230,184,.36) 65%,rgba(159,230,184,.05) 75%,transparent 82%,rgba(170,232,217,.26) 92%,transparent 100%);
+  filter:blur(16px)}
+.hero>*:not(.hero-streaks){position:relative;z-index:1}
+.eyebrow{display:inline-flex;align-items:center;gap:7px;margin:0;padding:6px 12px;border:1px solid #D5E7E0;border-radius:999px;background:rgba(255,255,255,.78);color:#2E4A40;font:500 12px/1.2 var(--font);backdrop-filter:blur(4px)}
+.eyebrow .spark{color:var(--green)}
+.eyebrow.light{background:rgba(159,230,184,.10);border-color:rgba(159,230,184,.24);color:#CFF3E1;backdrop-filter:none}
+.eyebrow.light .spark{color:var(--mint)}
+.hero h1{margin:22px auto 0;max-width:920px;font:600 clamp(42px,6.2vw,78px)/1.01 var(--display);letter-spacing:-.045em;color:var(--ink)}
+.lede{margin:22px auto 0;max-width:650px;font:400 clamp(15px,1.3vw,17px)/1.58 var(--font);color:#40504A}
+.hero-cta{display:flex;justify-content:center;flex-wrap:wrap;gap:12px;margin-top:28px}
+.trusted{margin-top:44px}
+.trusted p{margin:0 0 14px;font:400 12px/1.3 var(--font);color:#6C7B75}
+.logos{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:10px 32px;color:#5C6A64}
+.logos span{font:600 17px/1 var(--display);letter-spacing:-.03em;opacity:.8}
+
+/* workspace */
+.workspace{max-width:1240px;margin:0 auto;padding:40px 24px 72px}
+.sec-head{text-align:center;max-width:740px;margin:0 auto}
+.sec-head h2{margin:0;font:600 clamp(30px,3.8vw,48px)/1.06 var(--display);letter-spacing:-.04em}
+.sec-head p{margin:14px auto 0;max-width:590px;font:400 15px/1.6 var(--font);color:var(--muted)}
+.tabs{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:22px 0 24px}
+.tabs a{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 15px;border:1px solid #D6E5DF;border-radius:10px;background:#fff;color:#26352F;font:500 13px/1 var(--font);text-decoration:none;white-space:nowrap;transition:border-color .15s,background .15s,color .15s}
+.tabs a svg{width:15px;height:15px;flex:none}
+.tabs a:hover{border-color:#98BFB1}
+.tabs a.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.workgrid{display:grid;grid-template-columns:minmax(0,1.62fr) minmax(0,1fr);gap:16px;align-items:start}
+.maincol{display:flex;flex-direction:column;gap:16px;min-width:0}
+.sidecol{display:flex;flex-direction:column;gap:16px;min-width:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:0 1px 2px rgba(8,13,9,.03),0 24px 60px -48px rgba(8,13,9,.35)}
+#konsultasi,#graph,#koneksi,#data{scroll-margin-top:88px}
+
+/* chat */
+.chatcard{height:600px;display:flex;flex-direction:column;overflow:hidden}
+.chathead{flex:none;display:flex;justify-content:space-between;align-items:center;gap:14px;padding:13px 18px;border-bottom:1px solid var(--line)}
+.doc{display:flex;align-items:center;gap:11px;min-width:0}
+.fold{flex:none;width:38px;height:38px;border-radius:11px;background:var(--forest);color:var(--mint);display:grid;place-items:center}
+.fold svg{width:18px;height:18px}
+.doc h3{margin:0;font:600 15.5px/1.15 var(--display);letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.doc p{margin:2px 0 0;font:400 11.5px/1.2 var(--font);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.headactions{display:flex;align-items:center;gap:8px;flex:none}
+.pillbtn{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 12px;border-radius:9px;background:#fff;border:1px solid #D6E5DF;color:var(--ink);font:500 12.5px/1 var(--font);text-decoration:none;transition:background .15s,border-color .15s}
+.pillbtn svg{width:14px;height:14px}
+.pillbtn:hover{background:var(--bg);border-color:#98BFB1}
+.iconbtn{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:9px;background:#fff;border:1px solid #D6E5DF;color:var(--ink);text-decoration:none;flex:none;transition:background .15s,border-color .15s}
+.iconbtn svg{width:15px;height:15px}
+.iconbtn:hover{background:var(--bg);border-color:#98BFB1}
+.chatscroll{flex:1;min-height:0;overflow-y:auto;padding:18px 18px 14px;display:flex;flex-direction:column;gap:12px;scrollbar-width:thin;scrollbar-color:#C9DAD3 transparent}
+#chat{display:flex;flex-direction:column;gap:12px}
+.msg{position:relative;margin:0;max-width:92%;padding:14px 16px;background:var(--soft);border:1px solid #E2EEE9;border-radius:16px 16px 16px 4px;color:#1A2621;font:400 13.5px/1.65 var(--font);white-space:pre-wrap;overflow-wrap:anywhere;scroll-margin-bottom:12px}
+.msg::before{content:'MediGraph';display:block;margin-bottom:6px;font:600 11px/1 var(--font);letter-spacing:.01em;color:var(--green)}
+.msg.me{align-self:flex-end;max-width:82%;background:#0F2A20;border-color:#0F2A20;color:#F1F6F5;border-radius:16px 16px 4px 16px}
+.msg.me::before{content:none}
+.msg.tolak{background:var(--warn-bg);border-color:#EFDDAE;color:#5D470F}
+.msg.tolak::before{content:'Catatan';color:var(--warn)}
+.saran{display:flex;flex-wrap:wrap;gap:7px;margin-top:2px}
+.saran button{background:#fff;border:1px solid #D6E5DF;border-radius:999px;padding:8px 12px;font:500 12px/1.1 var(--font);color:#2B3A34;transition:background .15s,color .15s,border-color .15s}
+.saran button:hover:not(:disabled){background:var(--forest);border-color:var(--forest);color:#fff}
+.saran button:disabled{opacity:.45;cursor:default}
+#status{flex:none;display:flex;align-items:center;justify-content:center;gap:8px;margin:0;padding:8px 16px;border-top:1px solid var(--line);background:#FBFDFC;color:var(--muted);font:500 11.5px/1.4 var(--font);text-align:center}
+#status::before{content:'';flex:none;width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 0 3px rgba(21,139,83,.12)}
+.composer{flex:none;display:flex;flex-direction:column;gap:8px;padding:10px 12px 12px;border-top:1px solid var(--line)}
+.modes{display:flex;flex-wrap:wrap;gap:8px}
+.modepill{position:relative;display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 9px;background:var(--soft);border:1px solid #E2EEE9;border-radius:9px;color:var(--ink)}
+.modepill:focus-within{border-color:#56BE96;box-shadow:0 0 0 3px rgba(159,230,184,.32)}
+.modepill svg{width:14px;height:14px;flex:none;color:var(--green)}
+.modepill select{appearance:none;-webkit-appearance:none;background:transparent;border:0;outline:none;padding:0 14px 0 0;margin:0;font:500 12px/1.2 var(--font);color:var(--ink);cursor:pointer;max-width:180px}
+.modepill::after{content:'';position:absolute;right:10px;top:50%;width:5px;height:5px;border-right:1.3px solid #75857E;border-bottom:1.3px solid #75857E;transform:translateY(-70%) rotate(45deg);pointer-events:none}
+.modepill:has(select:disabled){opacity:.55}
+.kirim{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #D6E5DF;border-radius:13px;padding:5px 5px 5px 14px;transition:border-color .15s,box-shadow .15s}
+.kirim:focus-within{border-color:#49B58E;box-shadow:0 0 0 3px rgba(159,230,184,.32)}
+#question{flex:1;min-width:0;background:transparent;border:0;outline:none;padding:9px 0;font:400 13.5px/1.4 var(--font);color:var(--ink)}
+#question::placeholder{color:#899891}
+#question:disabled{opacity:.55}
+#ask{flex:none;width:40px;height:40px;border:0;border-radius:10px;background:var(--grad);color:#fff;display:grid;place-items:center;transition:filter .15s,transform .15s;box-shadow:0 10px 20px -12px rgba(21,139,83,.8)}
+#ask svg{width:18px;height:18px}
+#ask:hover:not(:disabled){filter:brightness(.95);transform:translateY(-1px)}
+#ask:disabled{opacity:.45;cursor:default;box-shadow:none}
+
+/* graph */
+.result{display:flex;flex-direction:column;padding:18px 18px 6px}
+.reshead{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;margin-bottom:12px;padding:0 2px}
+.reslabel{display:block;font:600 17px/1.15 var(--display);letter-spacing:-.025em;color:var(--ink)}
+.ressub{margin:4px 0 0;font:400 12px/1.35 var(--font);color:var(--muted)}
+#resultInfo{margin:2px 0 0;max-width:380px;text-align:right;font:400 11.5px/1.45 var(--font);color:var(--muted)}
+.graphshell{background:#FBFDFC;border:1px solid #E2EEE9;border-radius:14px;padding:10px;color:var(--ink)}
+.graphbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:2px 2px 10px}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font:500 11.5px/1.2 var(--font);color:#4A5A54}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:50%}
+#fit{background:#fff;color:var(--ink);border:1px solid #D6E5DF;border-radius:999px;padding:7px 12px;font:500 11.5px/1 var(--font);transition:background .15s,color .15s,border-color .15s}
+#fit:hover:not(:disabled){background:var(--forest);color:#fff;border-color:var(--forest)}
+#fit:disabled{opacity:.45;cursor:default}
+#viz{position:relative;width:100%;height:clamp(260px,34vh,330px);border-radius:12px;overflow:hidden;background-color:var(--forest);background-image:radial-gradient(rgba(241,246,245,.10) 1px,transparent 1px),radial-gradient(120% 120% at 85% 10%,rgba(59,137,141,.45),transparent 55%),radial-gradient(100% 120% at 10% 100%,rgba(21,139,83,.35),transparent 55%);background-size:22px 22px,auto,auto}
+#viz:empty::before{content:'Graph bukti tampil setelah pertanyaan dijawab.';position:absolute;inset:0;display:grid;place-items:center;padding:20px;text-align:center;color:#A9C2B8;font:500 12px/1.5 var(--font)}
+#detail{margin:10px 0 0;max-height:180px;overflow:auto;padding:12px;background:#fff;border:1px solid #E2EEE9;border-radius:10px;color:var(--ink);font:11.5px/1.6 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
+#detail:empty{display:none}
+.acc{margin-top:10px}
+.acc details{border-top:1px solid #E5F0EB}
+.acc details:last-child{border-bottom:1px solid #E5F0EB}
+.acc summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:26px minmax(0,1fr) auto 16px;align-items:center;gap:10px;padding:13px 2px}
+.acc summary::-webkit-details-marker{display:none}
+.acc .idx{font:600 11px/1 var(--font);color:var(--green)}
+.acc .ttl{font:600 13.5px/1.2 var(--display);letter-spacing:-.01em}
+.acc summary:hover .ttl{color:var(--green)}
+.acc .hint{font:400 11.5px/1 var(--font);color:var(--muted);white-space:nowrap}
+.acc .arw{justify-self:end;font-size:15px;line-height:1;color:var(--muted);transition:transform .2s}
+.acc details[open] .arw{transform:rotate(90deg)}
+.acc pre{margin:0 0 14px 36px;max-height:220px;overflow:auto;padding:12px;background:#F7FAF9;border:1px solid #E2EEE9;border-radius:10px;font:11.5px/1.65 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
+.acc pre:empty::before{content:'Belum ada data. Hubungkan database dan ajukan pertanyaan.';color:#899891}
+
+/* connection + info cards */
+.conncard{position:relative;overflow:hidden;background:radial-gradient(120% 90% at 100% 0%,#1C4637 0%,#0D221A 48%,#08150F 100%);border:1px solid #173A2D;border-radius:18px;padding:20px 20px 18px;color:#EDF5F1;box-shadow:0 24px 60px -40px rgba(8,21,15,.8)}
+.conncard::before{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(60% 45% at 95% 5%,rgba(159,230,184,.20),transparent 70%)}
+.conncard>*{position:relative}
+.conncard h3{margin:0;font:600 23px/1.1 var(--display);letter-spacing:-.035em;color:#F8FCFA}
+.conncard .eyebrow{margin-bottom:12px}
+.connlede{margin:10px 0 16px;font:400 12.5px/1.6 var(--font);color:#A9C0B5}
+.connlede b{color:#D7F6EC;font-weight:600}
+#connection{border-top:1px solid rgba(241,246,245,.12);padding-top:14px}
+#connection summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px;font:600 13px/1.2 var(--font);color:#F1F6F5}
+#connection summary::-webkit-details-marker{display:none}
+#connection summary::after{content:'+';font:400 20px/1 var(--font);color:var(--mint)}
+#connection[open] summary::after{content:'–'}
+#connection[open] summary{margin-bottom:12px}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.fields label{display:flex;flex-direction:column;gap:5px;font:500 10px/1.2 var(--font);letter-spacing:.06em;text-transform:uppercase;color:#90AA9E}
+.fields .full{grid-column:1/-1}
+.fields input,.fields textarea{width:100%;background:rgba(241,246,245,.06);border:1px solid rgba(170,232,217,.16);border-radius:9px;padding:9px 10px;color:#F1F6F5;font:500 12px/1.4 var(--font);letter-spacing:0;text-transform:none;transition:border-color .15s,box-shadow .15s,background .15s}
+.fields input:hover,.fields textarea:hover{border-color:rgba(170,232,217,.3)}
+.fields input:focus,.fields textarea:focus{outline:none;border-color:var(--mint);box-shadow:0 0 0 3px rgba(159,230,184,.18);background:rgba(241,246,245,.09)}
+.fields input:disabled,.fields textarea:disabled{opacity:.5}
+.fields textarea{min-height:56px;resize:vertical}
+.connectrow{display:flex;align-items:center;gap:10px;margin-top:12px}
+#connect{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:8px;height:42px;padding:0 16px;border:0;border-radius:10px;background:var(--grad);color:#fff;font:600 12.5px/1.1 var(--font);transition:filter .15s;box-shadow:0 12px 26px -14px rgba(0,0,0,.8)}
+#connect:hover:not(:disabled){filter:brightness(.96)}
+#connect:disabled{opacity:.45;cursor:default;box-shadow:none}
+#connected{display:block;margin-top:10px;font:400 11.5px/1.5 var(--font);color:#A9C0B5}
+.infocard{padding:18px}
+.cardhead{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:14px}
+.kicker{display:block;margin-bottom:4px;font:500 10.5px/1.2 var(--font);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.cardhead h3{margin:0;font:600 17px/1.15 var(--display);letter-spacing:-.025em}
+.more{font-size:16px;line-height:1;color:var(--muted)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stats>div{background:var(--soft);border:1px solid #E3EEE9;border-radius:12px;padding:12px 13px}
+.stats span{display:block;margin-bottom:5px;font:500 11px/1.2 var(--font);color:var(--muted)}
+.stats b{display:block;font:600 22px/1 var(--display);letter-spacing:-.03em;color:var(--ink)}
+.skills{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.skills li{display:flex;align-items:center;gap:10px;font:400 13px/1.4 var(--font);color:#22312B}
+.skills svg{width:20px;height:20px;flex:none}
+.detnote{display:flex;align-items:center;gap:8px;margin:14px 0 0;padding-top:13px;border-top:1px solid #E5F0EB;font:500 12px/1.4 var(--font);color:#2F6B54}
+.detnote .plus{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#E5F5EE;color:var(--green);font-size:11px;flex:none}
+
+/* features */
+.features{background:#fff;border-top:1px solid #E3EEE9;border-bottom:1px solid #E3EEE9;padding:64px 24px}
+.featin{max-width:1240px;margin:0 auto;display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.45fr);gap:40px;align-items:start}
+.featintro .eyebrow{margin-bottom:16px}
+.featintro h2{margin:0 0 14px;font:600 clamp(30px,3.4vw,44px)/1.06 var(--display);letter-spacing:-.04em}
+.featintro>p:not(.eyebrow){margin:0 0 20px;max-width:390px;font:400 14.5px/1.6 var(--font);color:var(--muted)}
+.featcards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.feat{display:flex;flex-direction:column;min-height:236px;padding:18px;border:1px solid #E2EEE9;border-radius:16px;background:#F7FAF9}
+.feat .fico{display:grid;place-items:center;width:38px;height:38px;border-radius:10px;background:#fff;border:1px solid #DCE9E3;color:var(--green);margin-bottom:auto}
+.feat .fico svg{width:18px;height:18px}
+.feat h3{margin:24px 0 8px;font:600 17px/1.2 var(--display);letter-spacing:-.02em}
+.feat p{margin:0;font:400 12.5px/1.55 var(--font);color:var(--muted)}
+.feat.hl{background:linear-gradient(170deg,#B4EFC9 0%,#4FC08F 28%,#23957E 58%,#127052 100%);border-color:transparent;color:#fff;box-shadow:0 24px 44px -28px rgba(21,139,83,.55)}
+.feat.hl .fico{background:rgba(255,255,255,.2);border-color:rgba(255,255,255,.28);color:#fff}
+.feat.hl p{color:rgba(255,255,255,.9)}
+
+/* cta + footer */
+.ctawrap{max-width:1240px;margin:0 auto;padding:64px 24px}
+.ctaband{position:relative;overflow:hidden;display:flex;justify-content:space-between;align-items:center;gap:28px;flex-wrap:wrap;padding:42px 44px;border-radius:22px;color:#F1F6F5;background:radial-gradient(90% 130% at 88% 0%,#1E5A46 0%,#0D2A20 45%,#08150F 100%);box-shadow:0 30px 70px -45px rgba(8,21,15,.9)}
+.ctaband::before{content:'';position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(120deg,transparent 0 34px,rgba(159,230,184,.055) 34px 36px),radial-gradient(50% 90% at 78% 100%,rgba(59,137,141,.45),transparent 70%)}
+.ctaband>*{position:relative}
+.ctacopy .eyebrow{margin-bottom:12px}
+.ctaband h2{margin:0;max-width:620px;font:600 clamp(26px,3vw,38px)/1.08 var(--display);letter-spacing:-.035em}
+.ctacopy p:not(.eyebrow){margin:12px 0 0;max-width:520px;font:400 13.5px/1.6 var(--font);color:#AFC5BA}
+.ctaband .btn{flex:none}
+.sitefoot{background:#fff;border-top:1px solid #E3EEE9}
+.footin{max-width:1240px;margin:0 auto;padding:26px 24px;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.footin .brand{font-size:17px}
+.footin .mark{width:24px;height:24px}
+.footin p{margin:0;flex:1;min-width:220px;font:400 12px/1.5 var(--font);color:var(--muted)}
+.footin>span{font:400 11.5px/1.4 var(--font);color:var(--muted)}
+
+@media (max-width:1040px){
+  .nav{gap:18px}
+  .headin{gap:16px}
+}
+@media (max-width:900px){
+  .workgrid{grid-template-columns:minmax(0,1fr)}
+  .sidecol{display:grid;grid-template-columns:1fr 1fr;align-items:start}
+  .conncard{grid-column:1/-1}
+  .featin{grid-template-columns:1fr;gap:26px}
+}
+@media (max-width:860px){
+  html{scroll-padding-top:16px}
+  .sitehead{position:static;background:#fff;backdrop-filter:none}
+  .headin{height:auto;flex-wrap:wrap;padding:10px 18px;gap:6px 12px}
+  .nav{order:3;width:100%;margin:0;gap:18px;overflow-x:auto;padding:2px 0 4px;scrollbar-width:none}
+  .nav::-webkit-scrollbar{display:none}
+  .headcta{margin-left:auto}
+  .hide-sm{display:none}
+  #konsultasi,#graph,#koneksi,#data{scroll-margin-top:16px}
+  .hero{padding:46px 18px 26px}
+  .hero h1{font-size:clamp(36px,9.6vw,54px)}
+  .trusted{margin-top:34px}
+  .workspace{padding:32px 16px 56px}
+  .sidecol{gap:14px}
+  .features{padding:46px 16px}
+  .ctawrap{padding:44px 16px}
+  .ctaband{padding:30px 24px;border-radius:18px}
+}
+@media (max-width:640px){
+  .sidecol{grid-template-columns:minmax(0,1fr)}
+  .conncard{grid-column:auto}
+  .featcards{grid-template-columns:minmax(0,1fr)}
+  .feat{min-height:0}
+  .feat .fico{margin-bottom:0}
+  .feat h3{margin:16px 0 7px}
+  .tabs{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;margin:18px -16px 20px;padding:0 16px 4px;scrollbar-width:none}
+  .tabs::-webkit-scrollbar{display:none}
+  .ctaband .btn{width:100%}
+}
+@media (max-width:520px){
+  .topbar{font-size:11px;padding:8px 12px}
+  .hero{padding:36px 14px 24px}
+  .hero h1{margin-top:18px;font-size:clamp(34px,9.8vw,44px);letter-spacing:-.04em}
+  .lede{font-size:14px}
+  .hero-cta .btn{height:44px;padding:0 18px;font-size:13.5px}
+  .logos{gap:8px 22px}
+  .logos span{font-size:15px}
+  .sec-head h2{font-size:29px}
+  .sec-head p{font-size:13.5px}
+  .chatcard{height:560px}
+  .chathead{padding:11px 12px;gap:8px}
+  .fold{width:34px;height:34px;border-radius:10px}
+  .doc h3{font-size:14.5px}
+  .headactions .iconbtn{display:none}
+  .chatscroll{padding:14px 12px 12px}
+  .msg{max-width:96%;padding:12px 13px;font-size:13px}
+  .msg.me{max-width:88%}
+  .composer{padding:9px 10px 11px}
+  #question{font-size:13px}
+  .reshead{flex-direction:column;gap:5px}
+  #resultInfo{text-align:left;max-width:none}
+  .result{padding:16px 12px 4px}
+  #viz{height:270px}
+  .graphshell{padding:8px}
+  .acc summary{grid-template-columns:22px minmax(0,1fr) auto 14px;gap:8px}
+  .acc .hint{font-size:10.5px}
+  .acc pre{margin-left:0}
+  .conncard{padding:18px 16px 16px}
+  .fields{gap:8px}
+  .ctaband{padding:26px 18px}
+  .footin{gap:12px}
+}
+@media (max-width:360px){
+  .headin{padding:10px 12px;gap:6px 8px}
+  .brand{font-size:18px;gap:7px}
+  .brand .mark{width:26px;height:26px}
+  .nav{gap:14px}
+  .nav a{font-size:13px}
+  .headcta .btn.sm{padding:0 10px;font-size:12.5px}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{transition:none!important;animation:none!important}
+}
 </style>
-<header><h1>✚ MediGraph</h1><div>Asisten pengetahuan medis yang hanya menjawab dari bukti di knowledge graph.</div>
-<svg viewBox="0 0 600 34" preserveAspectRatio="none" aria-hidden="true"><path d="M0 20H210l10-6 10 6h22l8 10 11-28 11 24 8-6h30q14-14 28 0H600" fill="none" stroke="#5eead4" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg></header>
+</head>
+<body>
+<div class="topbar"><p><span class="spark" aria-hidden="true">✦</span> Introducing <b>GraphRAG Medis</b> — tanyakan data medis, lihat bukti dan relasinya.</p></div>
+
+<header class="sitehead">
+  <div class="headin">
+    <a class="brand" href="#konsultasi" aria-label="MediGraph">
+      <span class="mark" aria-hidden="true"></span>
+      MediGraph
+    </a>
+    <nav class="nav" aria-label="Bagian utama">
+      <a class="active" href="#konsultasi">Konsultasi</a>
+      <a href="#graph">Graph bukti</a>
+      <a href="#data">Data</a>
+      <a href="#koneksi">Koneksi</a>
+    </nav>
+    <div class="headcta">
+      <a class="btn ghost sm hide-sm" href="#koneksi">Koneksi</a>
+      <a class="btn primary sm" href="#konsultasi">Tanya sekarang <span aria-hidden="true">→</span></a>
+    </div>
+  </div>
+</header>
+
 <main>
-<div>
- <details id="connection" open><summary>Koneksi dan setelan</summary>
-  <label>URI <input id="uri" value="bolt://localhost:7687"></label><label>Database <input id="database" value="neo4j"></label>
-  <label>User <input id="user" value="neo4j"></label><label>Password <input id="password" type="password" autocomplete="off"></label>
-  <label>API key Groq <input id="key" type="password" autocomplete="off"></label><label>Model Groq <input id="model" value="openai/gpt-oss-20b"></label>
-  <label>Instruksi jawaban <textarea id="answerPrompt">Jawab ringkas dalam kalimat.</textarea></label>
-  <button id="connect">Hubungkan &amp; cek index</button> <small id="connected">Belum terhubung.</small>
- </details>
- <section><h2>Konsultasi data</h2>
-  <div id="chat" aria-live="polite"><p class="msg">Halo. Tanyakan indikasi, kontraindikasi, efek samping, gejala, atau gen terkait. Contoh: “Apa obat untuk asma?”</p></div>
-  <div class="saran"><button type="button">Apa obat untuk asma?</button><button type="button">Apa efek samping ibuprofen?</button><button type="button">Apa gejala malaria?</button><button type="button">Obat migrain dan gen targetnya?</button><button type="button">Berapa harga metformin?</button></div>
-  <label>Mode pencarian <select id="mode"><option value="ketat">Ketat: nama penyakit/obat harus cocok</option><option value="vektor">Vektor murni (pengujian P7)</option></select></label>
-  <label>Jumlah kandidat (top-k) <select id="k"><option>1</option><option selected>3</option><option>5</option></select></label>
-  <form id="form" class="kirim"><input id="question" maxlength="500" required placeholder="Tulis pertanyaan medis" aria-label="Pertanyaan"><button id="ask" disabled>Tanya</button></form>
-  <p id="status" role="status">Mulai dengan menghubungkan database.</p>
-  <small>Nama medis mengikuti dataset (bahasa Inggris). Bukan pengganti dokter.</small>
- </section>
-</div>
-<div>
- <section><h2>Graph bukti</h2>
-  <div class="legend"><span><i style="background:#f4a29c"></i>Penyakit</span><span><i style="background:#8fd3c8"></i>Obat</span><span><i style="background:#f6d37a"></i>Gejala</span><span><i style="background:#b9c3f0"></i>Gen</span></div>
-  <p id="resultInfo">Belum ada hasil.</p><div id="viz" role="img" aria-label="Graph bukti"></div>
-  <button id="fit" type="button" disabled>Pas-kan graph</button><pre id="detail"></pre>
- </section>
- <details open><summary>Kandidat dan skor</summary><pre id="rows"></pre></details>
- <details><summary>Bukti [E..]</summary><pre id="evidence"></pre></details>
- <details><summary>Query retrieval dan parameter</summary><pre id="cypher"></pre></details>
-</div>
+<section class="hero">
+  <div class="hero-streaks" aria-hidden="true"></div>
+  <p class="eyebrow"><span class="spark" aria-hidden="true">✦</span> GraphRAG Medis · PrimeKG 2026</p>
+  <h1>Tanya data medis.<br>Lihat bukti &amp; relasinya.</h1>
+  <p class="lede">Jelajahi indikasi, kontraindikasi, efek samping, gejala, dan gen dari knowledge graph medis. Setiap jawaban disusun dari relasi yang bisa Anda periksa.</p>
+  <div class="hero-cta">
+    <a class="btn primary" href="#konsultasi">Mulai konsultasi <span aria-hidden="true">→</span></a>
+    <a class="btn ghost" href="#graph">Lihat graph bukti <span aria-hidden="true">→</span></a>
+  </div>
+  <div class="trusted">
+    <p>Dibangun di atas data terstruktur</p>
+    <div class="logos"><span>PrimeKG</span><span>MedE5</span><span>Neo4j</span><span>NeoVis</span><span>Groq</span></div>
+  </div>
+</section>
+
+<section class="workspace" aria-labelledby="worktitle">
+  <div class="sec-head">
+    <h2 id="worktitle">Alur kerja yang dirancang untuk bukti</h2>
+    <p>Ajukan pertanyaan medis, lihat graph relasinya, lalu periksa kandidat, bukti, dan query yang dipakai.</p>
+  </div>
+  <div class="tabs" aria-label="Pintasan bagian">
+    <a class="on" href="#konsultasi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4V5z"/></svg>Konsultasi</a>
+    <a href="#graph"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="6" cy="12" r="2.4"/><circle cx="18" cy="6" r="2.4"/><circle cx="18" cy="18" r="2.4"/><path d="M8.2 11l7.6-4M8.2 13l7.6 4"/></svg>Graph bukti</a>
+    <a href="#koneksi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M9 7V3m6 4V3M7 7h10v4a5 5 0 0 1-10 0V7zm5 9v5"/></svg>Koneksi</a>
+    <a href="#data"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Data</a>
+  </div>
+
+  <div class="workgrid">
+    <div class="maincol">
+      <section class="card chatcard" aria-label="Konsultasi medis">
+        <header class="chathead" id="konsultasi">
+          <div class="doc">
+            <span class="fold" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2L12 2z"/></svg></span>
+            <div><h3>Konsultasi medis</h3><p>GraphRAG · jawaban dari bukti</p></div>
+          </div>
+          <div class="headactions">
+            <a class="pillbtn" href="#data"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4m0 0L8 8m4-4l4 4M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>Data</a>
+            <a class="iconbtn" href="#koneksi" aria-label="Koneksi database"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg></a>
+          </div>
+        </header>
+        <div class="chatscroll">
+          <div id="chat" aria-live="polite"><p class="msg">Halo. Tanyakan indikasi, kontraindikasi, efek samping, gejala, atau gen terkait.</p></div>
+          <div class="saran"><button type="button">Apa obat untuk asma?</button><button type="button">Apa efek samping ibuprofen?</button><button type="button">Apa gejala malaria?</button><button type="button">Obat migrain dan gen targetnya?</button><button type="button">Berapa harga metformin?</button></div>
+        </div>
+        <p id="status" role="status">Mulai dengan menghubungkan database.</p>
+        <div class="composer" aria-label="Tulis pertanyaan">
+          <div class="modes">
+            <label class="modepill">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.4c.7.7 1 1.5 1 2.6h6c0-1.1.3-1.9 1-2.6A6 6 0 0 0 12 3z"/></svg>
+              <span class="sr-only">Mode pencarian</span>
+              <select id="mode"><option value="ketat">Mode ketat</option><option value="vektor">Vektor murni</option></select>
+            </label>
+            <label class="modepill">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M9.5 4L7.5 20M16.5 4l-2 16M4.5 9h15M4 15h15"/></svg>
+              <span class="sr-only">Jumlah kandidat</span>
+              <select id="k"><option value="1">Top-k 1</option><option value="3" selected>Top-k 3</option><option value="5">Top-k 5</option></select>
+            </label>
+          </div>
+          <form id="form" class="kirim">
+            <input id="question" maxlength="500" required placeholder="Tanya tentang obat, gejala, atau gen…" aria-label="Pertanyaan">
+            <button id="ask" disabled aria-label="Kirim pertanyaan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button>
+          </form>
+        </div>
+      </section>
+
+      <section class="card result" id="graph" aria-label="Graph bukti">
+        <div class="reshead">
+          <div><span class="reslabel">Graph bukti</span><p class="ressub">Relasi antar entitas yang mendasari jawaban.</p></div>
+          <p id="resultInfo">Belum ada hasil.</p>
+        </div>
+        <div class="graphshell">
+          <div class="graphbar">
+            <div class="legend"><span><i style="background:#9FE6B8"></i>Penyakit</span><span><i style="background:#8FE0E8"></i>Obat</span><span><i style="background:#F4DE99"></i>Gejala</span><span><i style="background:#B9C3F0"></i>Gen</span></div>
+            <button id="fit" type="button" disabled>Pas-kan graph</button>
+          </div>
+          <div id="viz" role="img" aria-label="Graph bukti"></div>
+          <pre id="detail"></pre>
+        </div>
+        <div class="acc">
+          <details open><summary><span class="idx">01</span><span class="ttl">Kandidat dan skor</span><span class="hint">vektor · nama</span><span class="arw" aria-hidden="true">↗</span></summary><pre id="rows"></pre></details>
+          <details><summary><span class="idx">02</span><span class="ttl">Bukti [E..]</span><span class="hint">relasi graph</span><span class="arw" aria-hidden="true">↗</span></summary><pre id="evidence"></pre></details>
+          <details><summary><span class="idx">03</span><span class="ttl">Query retrieval dan parameter</span><span class="hint">Cypher tetap</span><span class="arw" aria-hidden="true">↗</span></summary><pre id="cypher"></pre></details>
+        </div>
+      </section>
+    </div>
+
+    <aside class="sidecol" aria-label="Detail sesi">
+      <section class="conncard" id="koneksi">
+        <p class="eyebrow light"><span class="spark" aria-hidden="true">✦</span> Koneksi database</p>
+        <h3>Koneksi &amp; setelan</h3>
+        <p class="connlede">Neo4j lokal, indeks vektor <b>med_e5</b>, dan endpoint embedding. API key Groq dipakai untuk memilih bukti dan format jawaban.</p>
+        <details id="connection" open>
+          <summary>Konfigurasi koneksi</summary>
+          <div class="fields">
+            <label class="full">URI<input id="uri" value="bolt://localhost:7687"></label>
+            <label>Database<input id="database" value="neo4j"></label>
+            <label>User<input id="user" value="neo4j"></label>
+            <label>Password<input id="password" type="password" autocomplete="off"></label>
+            <label>API key Groq<input id="key" type="password" autocomplete="off"></label>
+            <label class="full">Model Groq<input id="model" value="openai/gpt-oss-20b"></label>
+            <label class="full">Instruksi jawaban<textarea id="answerPrompt">Jawab ringkas dalam kalimat.</textarea></label>
+          </div>
+          <div class="connectrow"><button id="connect">Hubungkan &amp; cek index <span aria-hidden="true">→</span></button></div>
+          <small id="connected">Belum terhubung.</small>
+        </details>
+      </section>
+
+      <section class="card infocard" id="data" aria-label="Snapshot data">
+        <div class="cardhead"><div><span class="kicker">Snapshot · PrimeKG</span><h3>Data dalam graph</h3></div><span class="more" aria-hidden="true">⋮</span></div>
+        <div class="stats">
+          <div><span>Penyakit</span><b>17.080</b></div>
+          <div><span>Obat</span><b>6.681</b></div>
+          <div><span>Gejala</span><b>9.433</b></div>
+          <div><span>Gen</span><b>9.823</b></div>
+        </div>
+      </section>
+
+      <section class="card infocard" aria-label="Cakupan">
+        <div class="cardhead"><div><span class="kicker">Cakupan</span><h3>Yang bisa ditanyakan</h3></div><span class="more" aria-hidden="true">⋮</span></div>
+        <ul class="skills">
+          <li><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="#E5F5EE"/><path d="M6 10.2l2.6 2.6L14 7.4" fill="none" stroke="#158B53" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Indikasi &amp; kontraindikasi</li>
+          <li><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="#E5F5EE"/><path d="M6 10.2l2.6 2.6L14 7.4" fill="none" stroke="#158B53" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Efek samping &amp; gejala</li>
+          <li><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="#E5F5EE"/><path d="M6 10.2l2.6 2.6L14 7.4" fill="none" stroke="#158B53" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Target gen · multi-hop</li>
+        </ul>
+        <p class="detnote"><span class="plus" aria-hidden="true">✦</span>Untuk pembelajaran, bukan diagnosis.</p>
+      </section>
+    </aside>
+  </div>
+</section>
+
+<section class="features" aria-labelledby="feattitle">
+  <div class="featin">
+    <div class="featintro">
+      <p class="eyebrow"><span class="spark" aria-hidden="true">✦</span> Cara kerja</p>
+      <h2 id="feattitle">Dirancang untuk jawaban yang bisa diaudit</h2>
+      <p>Setiap langkah dapat diperiksa: dari kandidat vektor, relasi graph, hingga query Cypher yang dipakai.</p>
+      <a class="btn ghost sm" href="#graph">Lihat graph bukti <span aria-hidden="true">→</span></a>
+    </div>
+    <div class="featcards">
+      <article class="feat">
+        <span class="fico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg></span>
+        <h3>Jawaban dari bukti</h3>
+        <p>LLM hanya memilih nomor bukti dan format. Teks jawaban disusun kode dari fakta, jadi tidak bisa mengarang.</p>
+      </article>
+      <article class="feat hl">
+        <span class="fico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="6" cy="12" r="2.4"/><circle cx="18" cy="6" r="2.4"/><circle cx="18" cy="18" r="2.4"/><path d="M8.2 11l7.6-4M8.2 13l7.6 4"/></svg></span>
+        <h3>Graph multi-hop</h3>
+        <p>Telusuri indikasi, kontraindikasi, efek samping, gejala, hingga obat → gen target dalam satu tampilan.</p>
+      </article>
+      <article class="feat">
+        <span class="fico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg></span>
+        <h3>Jejak audit</h3>
+        <p>Kandidat vektor, skor kemiripan, bukti [E..], dan query Cypher tetap terbuka untuk diperiksa.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="ctawrap">
+  <div class="ctaband">
+    <div class="ctacopy">
+      <p class="eyebrow light"><span class="spark" aria-hidden="true">✦</span> MEDIC-RAG</p>
+      <h2>Lihat MediGraph bekerja pada pertanyaan Anda.</h2>
+      <p>Hubungkan database, ajukan pertanyaan, dan telusuri buktinya langsung di graph.</p>
+    </div>
+    <a class="btn light" href="#konsultasi">Mulai konsultasi <span aria-hidden="true">→</span></a>
+  </div>
+</section>
 </main>
+
+<footer class="sitefoot">
+  <div class="footin">
+    <a class="brand" href="#konsultasi"><span class="mark" aria-hidden="true"></span>MediGraph</a>
+    <p>Asisten GraphRAG medis untuk pembelajaran. Bukan diagnosis atau saran medis.</p>
+    <span>© 2026 MEDIC-RAG · PrimeKG · Neo4j · NeoVis</span>
+  </div>
+</footer>
+
 <script src="vendor/neo4j-driver-6.3.0.js"></script><script src="vendor/neovis-2.1.0.js"></script><script src="medis.js"></script>
 <script>
 const INDEX = 'med_e5';
@@ -73,7 +552,7 @@ CALL (node) {
 }
 RETURN node.name AS kandidat, skor, asal, [y IN v | {nama: y.node.name, skor: y.score}] AS vektor, t, total, paths`;
 const el = id => document.getElementById(id);
-const WARNA = { Disease: '#f4a29c', Drug: '#8fd3c8', Phenotype: '#f6d37a', Gene: '#b9c3f0' };
+const WARNA = { Disease: '#9FE6B8', Drug: '#8FE0E8', Phenotype: '#F4DE99', Gene: '#B9C3F0' };
 const num = v => neo4j.isInt(v) ? v.toNumber() : v;
 const json = d => JSON.stringify(d, (_, v) => neo4j.isInt(v) ? v.toNumber() : v, 2);
 const title = n => String(n.properties.name ?? n.properties.id);
@@ -85,7 +564,8 @@ function lock(v) {
 }
 function say(text, cls = '') {
   const p = document.createElement('p'); p.className = 'msg ' + cls; p.textContent = text;
-  el('chat').append(p); el('chat').scrollTop = el('chat').scrollHeight;
+  const chat = el('chat'); chat.append(p);
+  const sc = chat.closest('.chatscroll'); if (sc) sc.scrollTop = sc.scrollHeight;
 }
 function clearResults() {
   for (const id of ['rows', 'detail', 'evidence', 'cypher']) el(id).textContent = '';
@@ -112,6 +592,7 @@ fetch('/config').then(r => r.ok ? r.json() : {}).then(c => {
   for (const [k, id] of Object.entries({ NEO4J_URI: 'uri', NEO4J_DATABASE: 'database', NEO4J_USER: 'user', NEO4J_PASSWORD: 'password', GROQ_API_KEY: 'key', GROQ_MODEL: 'model' })) if (c[k]) el(id).value = c[k];
 }).catch(() => {});
 document.querySelectorAll('.saran button').forEach(b => b.onclick = () => { el('question').value = b.textContent; el('question').focus(); });
+document.querySelectorAll('.nav a,.tabs a').forEach(a => a.onclick = () => document.querySelectorAll('.nav a,.tabs a').forEach(x => x.classList.toggle(x.matches('.nav a') ? 'active' : 'on', x.getAttribute('href') === a.getAttribute('href'))));
 
 // Groq HANYA memilih nomor bukti dan format. Teks jawaban disusun kode dari fakta, sehingga tidak bisa mengarang.
 async function pilihBukti(question, facts) {
@@ -134,10 +615,10 @@ async function draw(paths) {
   viz = new NeoVis.default({
     containerId: 'viz',
     dataFunction: () => paths.map(p => ({ keys: ['path'], _fields: [p], _fieldLookup: { path: 0 } })),
-    labels: Object.fromEntries([[NeoVis.NEOVIS_DEFAULT_CONFIG, style('#ddd')], ...Object.entries(WARNA).map(([l, c]) => [l, style(c)]),
-      ['Med', style('#ddd')], ['MedE5', style('#ddd')]]),
+    labels: Object.fromEntries([[NeoVis.NEOVIS_DEFAULT_CONFIG, style('#9CA29F')], ...Object.entries(WARNA).map(([l, c]) => [l, style(c)]),
+      ['Med', style('#9CA29F')], ['MedE5', style('#9CA29F')]]),
     relationships: { [NeoVis.NEOVIS_DEFAULT_CONFIG]: { [NeoVis.NEOVIS_ADVANCED_CONFIG]: { function: { label: r => r.type }, static: { title: '' } } } },
-    visConfig: { nodes: { shape: 'box', margin: 10 }, edges: { arrows: 'to', font: { size: 11 } }, physics: { stabilization: { iterations: 150 } } }
+    visConfig: { nodes: { shape: 'box', margin: 10, font: { color: '#080D09', face: 'Inter', size: 12 } }, edges: { arrows: 'to', color: { color: 'rgba(241,246,245,.32)', highlight: '#F4DE99', hover: '#9FE6B8' }, font: { size: 10, color: '#C6D8D0', face: 'Inter', strokeWidth: 0, align: 'top' }, smooth: { type: 'continuous' } }, physics: { stabilization: { iterations: 150 } } }
   });
   await new Promise((ok, no) => { viz.registerOnEvent('completed', ok); viz.registerOnEvent('error', e => no(e.error || new Error('NeoVis gagal.'))); viz.render(); });
   // NeoVis memakai label pertama untuk gaya; warnai ulang menurut label medis.
@@ -212,4 +693,5 @@ el('form').onsubmit = async ev => {
   finally { el('status').textContent = 'Selesai.'; lock(false); }
 };
 </script>
+</body>
 </html>
